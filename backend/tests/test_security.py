@@ -115,7 +115,7 @@ async def test_f5_mfa_pending_token_not_accepted_as_access(client, db):
     emp = await make_user(db, "emp6@test.com", role="employee")
     pending = create_access_token(emp.id, ["employee"], expires_delta=timedelta(minutes=5))
     # forge type=mfa_pending
-    from jose import jwt as jose_jwt
+    import jwt as jose_jwt
     tok = jose_jwt.encode({"sub": emp.id, "type": "mfa_pending", "exp": datetime.utcnow() + timedelta(minutes=5)},
                           __import__("app.config", fromlist=["settings"]).settings.JWT_SECRET,
                           algorithm="HS256")
@@ -298,3 +298,39 @@ async def test_role_employee_cannot_create_user(client, db):
 async def test_unauthenticated_rejected(client):
     r = await client.get("/api/users")
     assert r.status_code in (401, 403)
+
+
+# ---------- PyJWT migration: token strictness ----------
+
+def test_jwt_expired_token_rejected():
+    from app.auth.jwt import create_access_token, decode_access_token
+    tok = create_access_token("u1", ["employee"], expires_delta=timedelta(seconds=-10))
+    assert decode_access_token(tok) is None
+
+
+def test_jwt_tampered_token_rejected():
+    from app.auth.jwt import create_access_token, decode_access_token
+    tok = create_access_token("u1", ["employee"])
+    tampered = tok[:-4] + ("AAAA" if not tok.endswith("AAAA") else "BBBB")
+    assert decode_access_token(tampered) is None
+    # wrong secret
+    import jwt as pyjwt
+    bad = pyjwt.encode({"sub": "u1", "type": "access", "exp": datetime.utcnow() + timedelta(minutes=5)},
+                       "wrong-secret-wrong-secret-wrong-secret!!", algorithm="HS256")
+    assert decode_access_token(bad) is None
+
+
+def test_jwt_wrong_type_rejected():
+    from app.auth.jwt import create_access_token, decode_access_token, decode_refresh_token
+    access = create_access_token("u1", ["employee"])
+    assert decode_refresh_token(access) is None  # access token is not a refresh token
+    refresh, _ = __import__("app.auth.jwt", fromlist=["create_refresh_token"]).create_refresh_token("u1")
+    assert decode_access_token(refresh) is None   # refresh token is not an access token
+
+
+def test_jwt_missing_exp_rejected():
+    import jwt as pyjwt
+    from app.config import settings
+    from app.auth.jwt import decode_access_token
+    tok = pyjwt.encode({"sub": "u1", "type": "access"}, settings.JWT_SECRET, algorithm="HS256")
+    assert decode_access_token(tok) is None

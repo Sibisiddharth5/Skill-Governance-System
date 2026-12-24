@@ -19,7 +19,7 @@ import pyotp
 import qrcode
 import io
 import base64
-from jose import jwt as _jwt
+import jwt as _jwt
 from app.config import settings as _cfg
 from app.schemas.auth import LoginRequest, SignupRequest, Token, RefreshRequest, MfaCodeRequest, MfaVerifyRequest
 from app.schemas.user import ProfileWithRoles
