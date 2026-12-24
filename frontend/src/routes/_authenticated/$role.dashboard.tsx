@@ -47,17 +47,25 @@ export function UniversalDashboard({ portalName, role: routeRole }: { portalName
     queryFn: () => apiFetch("/api/reports/dashboard-stats"),
   });
 
-  const { data: upcoming } = useQuery({
-    queryKey: ["dash-upcoming", user?.id],
+  const { data: assignmentFeed } = useQuery({
+    queryKey: ["dash-assignments", user?.id],
     enabled: !!user,
     queryFn: async () => {
       const data = await apiFetch<any[]>("/api/assignments/mine");
-      return data
-        .filter((u) => u.status !== "approved" && u.deadline >= today && u.deadline <= in14)
+      const open = data.filter((u) => u.status !== "approved");
+      const overdue = open
+        .filter((u) => u.deadline < today)
         .sort((a, b) => a.deadline.localeCompare(b.deadline))
         .slice(0, 5);
+      const upcoming = open
+        .filter((u) => u.deadline >= today && u.deadline <= in14)
+        .sort((a, b) => a.deadline.localeCompare(b.deadline))
+        .slice(0, 5);
+      return { overdue, upcoming };
     },
   });
+  const upcoming = assignmentFeed?.upcoming;
+  const overdue = assignmentFeed?.overdue;
 
   const { data: recent } = useQuery({
     queryKey: ["dash-recent", user?.id],
@@ -139,34 +147,125 @@ export function UniversalDashboard({ portalName, role: routeRole }: { portalName
         <Stat icon={AlertTriangle} label="Overdue" value={stats?.overdue ?? 0} sub={stats?.overdue ? "Action required" : "All on track"} tone={stats?.overdue ? "warning" : "success"} />
       </div>
 
-      {/* Credit progress */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle className="flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Annual credit target</CardTitle>
-            <CardDescription>Track progress toward your {year} learning goal</CardDescription>
-          </div>
-          <div className="text-right">
-            <p className="text-2xl font-bold">{credits}<span className="text-muted-foreground">/{target}</span></p>
-            <p className="text-xs text-muted-foreground">{progress}% complete</p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Progress value={progress} className="h-3" />
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <div className="flex items-center gap-3">
-              <span>Course: <strong className="text-blue-600 font-semibold">{stats?.courseCredits ?? credits} cr</strong></span>
-              <span>Skill: <strong className="text-amber-600 font-semibold">{stats?.skillCredits ?? 0} cr</strong></span>
+      {/* Needs attention: overdue items + alerts */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2 border-l-4 border-l-destructive/60">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" /> Overdue assignments</CardTitle>
+              <CardDescription>{stats?.overdue ?? 0} past deadline — act on these first</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm"><Link to="/$role/assignments" params={{ role: effectiveRole }}>View all <ArrowRight className="h-4 w-4" /></Link></Button>
+          </CardHeader>
+          <CardContent>
+            {(overdue?.length ?? 0) === 0 ? (
+              <EmptyRow icon={CheckCircle2} text="No overdue assignments — you're on track." />
+            ) : (
+              <ul className="divide-y">
+                {overdue!.map((u: any) => {
+                  const daysLate = Math.max(1, Math.ceil((Date.now() - new Date(u.deadline).getTime()) / 864e5));
+                  return (
+                    <li key={u.id} className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{u.course?.name ?? "Course"}</p>
+                        <p className="text-xs text-muted-foreground">Was due {new Date(u.deadline).toLocaleDateString()} · {u.course?.fixed_credits ?? 0} credits</p>
+                      </div>
+                      <Badge variant="destructive">
+                        <Clock className="mr-1 h-3 w-3" />{daysLate}d late
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Alerts */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5 text-primary" /> Alerts</CardTitle>
+              <CardDescription>{unreadCount} unread</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm"><Link to="/$role/notifications" params={{ role: effectiveRole }}><ArrowRight className="h-4 w-4" /></Link></Button>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {(notifs?.length ?? 0) === 0 ? (
+              <EmptyRow icon={Bell} text="No new alerts." />
+            ) : (
+              (notifs ?? []).slice(0, 5).map((n: any) => (
+                <div key={n.id} className={`rounded-lg border p-3 ${n.read_at ? "opacity-60 bg-muted/10" : "bg-muted/30"}`}>
+                  <p className="text-sm font-medium leading-tight">{n.title}</p>
+                  {n.body && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>}
+                  <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{n.kind?.replace(/_/g, " ")}</p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Upcoming deadlines + credit target */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5 text-primary" /> Upcoming deadlines</CardTitle>
+              <CardDescription>Due in the next 14 days</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm"><Link to="/$role/assignments" params={{ role: effectiveRole }}>View all <ArrowRight className="h-4 w-4" /></Link></Button>
+          </CardHeader>
+          <CardContent>
+            {(upcoming?.length ?? 0) === 0 ? (
+              <EmptyRow icon={CheckCircle2} text="No upcoming deadlines — you're all clear." />
+            ) : (
+              <ul className="divide-y">
+                {upcoming!.map((u: any) => {
+                  const days = Math.ceil((new Date(u.deadline).getTime() - Date.now()) / 864e5);
+                  return (
+                    <li key={u.id} className="flex items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{u.course?.name ?? "Course"}</p>
+                        <p className="text-xs text-muted-foreground">Due {new Date(u.deadline).toLocaleDateString()} · {u.course?.fixed_credits ?? 0} credits</p>
+                      </div>
+                      <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "default" : "secondary"}>
+                        <Clock className="mr-1 h-3 w-3" />{days === 0 ? "Today" : `${days}d`}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Credit progress */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2"><Target className="h-5 w-5 text-primary" /> Annual credit target</CardTitle>
+              <CardDescription>{year} goal</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-end justify-between">
+              <p className="text-2xl font-bold">{credits}<span className="text-muted-foreground text-base">/{target}</span></p>
+              <p className="text-xs text-muted-foreground">{progress}% complete</p>
+            </div>
+            <Progress value={progress} className="h-2.5" />
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <div className="flex justify-between"><span>Course credits</span><strong className="text-foreground">{stats?.courseCredits ?? credits} cr</strong></div>
+              <div className="flex justify-between"><span>Skill credits</span><strong className="text-foreground">{stats?.skillCredits ?? 0} cr</strong></div>
               {stats?.targetSource && (
-                <Badge variant="outline" className="text-[10px] capitalize font-medium">
+                <Badge variant="outline" className="text-[10px] capitalize font-medium mt-1">
                   {stats.targetSource} Target
                 </Badge>
               )}
             </div>
-            <span>Goal: {target} cr</span>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Badges & Achievements */}
       {(() => {
@@ -360,65 +459,6 @@ export function UniversalDashboard({ portalName, role: routeRole }: { portalName
           </Card>
         );
       })()}
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Upcoming */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5 text-primary" /> Upcoming deadlines</CardTitle>
-              <CardDescription>Due in the next 14 days</CardDescription>
-            </div>
-            <Button asChild variant="ghost" size="sm"><Link to="/$role/assignments" params={{ role: effectiveRole }}>View all <ArrowRight className="h-4 w-4" /></Link></Button>
-          </CardHeader>
-          <CardContent>
-            {(upcoming?.length ?? 0) === 0 ? (
-              <EmptyRow icon={CheckCircle2} text="No upcoming deadlines — you're all clear." />
-            ) : (
-              <ul className="divide-y">
-                {upcoming!.map((u: any) => {
-                  const days = Math.ceil((new Date(u.deadline).getTime() - Date.now()) / 864e5);
-                  return (
-                    <li key={u.id} className="flex items-center justify-between gap-4 py-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{u.course?.name ?? "Course"}</p>
-                        <p className="text-xs text-muted-foreground">Due {new Date(u.deadline).toLocaleDateString()} · {u.course?.fixed_credits ?? 0} credits</p>
-                      </div>
-                      <Badge variant={days <= 3 ? "destructive" : days <= 7 ? "default" : "secondary"}>
-                        <Clock className="mr-1 h-3 w-3" />{days === 0 ? "Today" : `${days}d`}
-                      </Badge>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Notifications */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5 text-primary" /> Alerts</CardTitle>
-              <CardDescription>{unreadCount} unread</CardDescription>
-            </div>
-            <Button asChild variant="ghost" size="sm"><Link to="/$role/notifications" params={{ role: effectiveRole }}><ArrowRight className="h-4 w-4" /></Link></Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {(notifs?.length ?? 0) === 0 ? (
-              <EmptyRow icon={Bell} text="No new alerts." />
-            ) : (
-              (notifs ?? []).slice(0, 5).map((n: any) => (
-                <div key={n.id} className={`rounded-lg border p-3 ${n.read_at ? "opacity-60 bg-muted/10" : "bg-muted/30"}`}>
-                  <p className="text-sm font-medium leading-tight">{n.title}</p>
-                  {n.body && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>}
-                  <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{n.kind?.replace(/_/g, " ")}</p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Recent activity + leaderboard */}
       <div className="grid gap-6 lg:grid-cols-3">
