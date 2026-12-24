@@ -58,3 +58,46 @@ Status legend: **Pass** = verified in code/tests, **Fail** = confirmed issue, **
 3. **F3** — persistent/rate-limit store (DB table) + IP+email keying.
 4. **F8** — prefix-sanitize export cells.
 5. **F15** — add authz test harness before further feature work.
+
+---
+
+# Phase 4/5 Results (2026-12-24, branch `security-audit`)
+
+## Fixed & verified by tests (26 passing, `backend/tests/`)
+
+| Finding | Fix | Commit |
+|---|---|---|
+| F1 JWT secret | Fail-fast on missing/default/<32-char secret; `JWT_ALLOW_INSECURE=1` dev escape hatch | `7849faa` |
+| F3 lockout | Persistent `login_attempts` table; per-email (10) + per-IP (30) limits in 15-min window; `X-Forwarded-For` trusted only with `TRUST_PROXY_HEADERS=1`; 30-day retention cleanup; MFA attempts limited (`MFA_MAX_ATTEMPTS=5`) | `d82d991` |
+| F4 password policy | ≥10 chars, common-password blocklist, no email-name reuse — enforced on signup + admin user create | `b7c4a28` |
+| F8 export injection | `'` prefix on `= + - @ \t \r` leading cells in CSV+XLSX | `80108df` |
+| F11 error leaks | `detail=str(e)` → generic "Invalid request" in 5 routers | `3d1151f` |
+
+Migration `backend/migrations/001_login_attempts.{up,down}.sql` verified on a scratch schema (up→exists, down→dropped) then applied to `sgs_database`. DB backed up to `backups/` first (35 tables).
+
+## Verified safe (no fix needed)
+
+- **F2** privilege escalation — admin-gated, self-deactivation blocked, cross-user 403 (tests)
+- **F5** refresh-token revocation + reuse detection (test: revoked → 401)
+- **F6** MFA pending-token flow enforced (tests)
+- **IDOR** evidence file download: owner/manager/admin only (tests: 403 cross-user, 404 owner+missing file)
+- **Role scoping** `GET /api/users`: admin=all, manager=team+self, employee=self (tests)
+
+## F12 — audit-log gaps (proposal, awaiting approval)
+
+`log_audit_action` exists in: auth(8), assignments(6), evidence(5), knowledge(5), courses(4), users(4), admin(3). **Missing entirely:** `credits.py` (credit awards/adjustments — highest risk), `bulk.py` (mass user import), `assets.py` (has separate `asset_logs` — OK), `pathways.py`, `competency.py`, `skill_catalog.py`, `departments.py`, `notifications.py`. Proposed fix: add `log_audit_action` calls to credit-award, bulk-import, pathway, competency-matrix and skill-catalog mutations (~15 call sites, no schema change needed — `audit_logs` table exists). **No migration required.**
+
+## F13 — dependency audit results
+
+- `npm audit`: **9 vulns (1 critical, 5 high)** — `zod` via `@tanstack/router-generator/plugin`; fix needs `--force` (breaking, zod 4.x) → review before upgrading.
+- `pip-audit`: **12 vulns in 4 packages** — `ecdsa 0.19.2`, `pillow 13.0.0`, `python-jose 3.5.0` (no fix released — consider PyJWT/joserfc), `pip` itself (upgrade ≥26.2). **Awaiting approval for upgrades.**
+
+## Routes tested vs not tested
+
+**Tested (26 tests):** `/api/auth/login`, `/api/auth/signup`(schema), `/api/auth/mfa/verify`, `/api/auth/refresh`, `/api/auth/me`, `/api/users` GET+POST+PATCH, `/api/evidence/{id}/file`.
+
+**Not tested (remaining ~140 ops):** all of `courses`, `assignments` writes, `credits` ledger/targets, `reports` exports, `admin` (audit/users/targets/badges/security), `bulk` import, `org-chart`, `departments`, `skill-catalog`, `pathways`, `competency`, `knowledge`, `notifications`, `assets`, `email-logs`. Next priority: `POST /credits/award`, `PATCH /assignments/{id}`, `POST /bulk/import`, `DELETE` routes.
+
+## Deployment checklist
+
+See `docs/deployment-checklist.md` (F9 CORS/proxy, F14 DB least-privilege, secrets rotation, F13 dep upgrades).
