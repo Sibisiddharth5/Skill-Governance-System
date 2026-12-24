@@ -138,3 +138,15 @@ async def test_f6_mfa_enabled_requires_second_step(client, db):
     data = r.json()
     assert data.get("mfa_required") is True
     assert "access_token" not in data
+
+
+# ---------- F8: export formula-injection sanitisation ----------
+
+def test_f8_export_cells_neutralise_formulas():
+    from app.routers.reports import _safe_export_cell
+    assert _safe_export_cell("=cmd|'/c calc'!A1") == "'=cmd|'/c calc'!A1"
+    assert _safe_export_cell("+1+1") == "'+1+1"
+    assert _safe_export_cell("@SUM(1)") == "'@SUM(1)"
+    assert _safe_export_cell("normal text") == "normal text"
+    assert _safe_export_cell(None) == ""
+    assert _safe_export_cell(42) == "42"

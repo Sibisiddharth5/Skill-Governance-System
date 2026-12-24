@@ -362,6 +362,14 @@ async def get_my_badges(
     return output
 
 
+def _safe_export_cell(v) -> str:
+    """Neutralise spreadsheet formula injection in exported cells."""
+    s = "" if v is None else str(v)
+    if s[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
 @router.get("/export")
 async def export_report(
     type: str = Query("assignments", description="assignments | skills | credits"),
@@ -438,6 +446,7 @@ async def export_report(
         raise HTTPException(status_code=400, detail="Invalid type. Use: assignments, skills, credits")
 
     data = [list(row) for row in rows.all()]
+    safe_cell = _safe_export_cell
 
     if format == "xlsx":
         try:
@@ -453,7 +462,7 @@ async def export_report(
         for cell in ws[1]:
             cell.font = Font(bold=True)
         for row in data:
-            ws.append([str(v) if v is not None else "" for v in row])
+            ws.append([safe_cell(v) for v in row])
 
         buf = io.BytesIO()
         wb.save(buf)
@@ -470,7 +479,7 @@ async def export_report(
     writer = csv.writer(output)
     writer.writerow(headers)
     for row in data:
-        writer.writerow([str(v) if v is not None else "" for v in row])
+        writer.writerow([safe_cell(v) for v in row])
     output.seek(0)
     filename = f"{type}_export_{date.today()}.csv"
     return StreamingResponse(
