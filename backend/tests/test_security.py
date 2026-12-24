@@ -334,3 +334,43 @@ def test_jwt_missing_exp_rejected():
     from app.auth.jwt import decode_access_token
     tok = pyjwt.encode({"sub": "u1", "type": "access"}, settings.JWT_SECRET, algorithm="HS256")
     assert decode_access_token(tok) is None
+
+
+# ---------- IDOR/role: credits, bulk, exports ----------
+
+async def test_idor_credits_create_admin_only(client, db):
+    await make_user(db, "empD@test.com", role="employee")
+    token = (await login(client, "empD@test.com"))["access_token"]
+    r = await client.post("/api/credits", headers={"Authorization": f"Bearer {token}"},
+                          json={"user_id": "x", "credits": 5, "txn_type": "award", "year": 2026})
+    assert r.status_code == 403
+
+
+async def test_idor_bulk_import_admin_only(client, db):
+    await make_user(db, "empE@test.com", role="employee")
+    token = (await login(client, "empE@test.com"))["access_token"]
+    r = await client.post("/api/bulk/import-users", headers={"Authorization": f"Bearer {token}"},
+                          files={"file": ("u.csv", b"email,full_name\na@b.com,A\n", "text/csv")})
+    assert r.status_code == 403
+
+
+async def test_idor_export_requires_auth(client):
+    r = await client.get("/api/reports/export?type=credits&format=csv")
+    assert r.status_code in (401, 403)
+
+
+async def test_idor_export_employee_denied(client, db):
+    emp = await make_user(db, "empF@test.com", role="employee")
+    token = (await login(client, "empF@test.com"))["access_token"]
+    r = await client.get("/api/reports/export?type=credits&format=csv",
+                         headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 403
+
+
+async def test_idor_export_admin_allowed(client, db):
+    await make_user(db, "admE@test.com", role="admin")
+    token = (await login(client, "admE@test.com"))["access_token"]
+    r = await client.get("/api/reports/export?type=credits&format=csv",
+                         headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    assert "text/csv" in r.headers.get("content-type", "")
