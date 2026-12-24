@@ -1,0 +1,18 @@
+{
+  "name": "sgs-mcp",
+  "version": "1.0.0",
+  "description": "Model Context Protocol server for the SGS (Skill Governance System) FastAPI backend — exposes the full REST surface (users, courses, assignments, evidence, credits, skills, pathways, knowledge, reports, admin, assets, email) as MCP tools.",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  }
+}
