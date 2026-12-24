@@ -374,3 +374,45 @@ async def test_idor_export_admin_allowed(client, db):
                          headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     assert "text/csv" in r.headers.get("content-type", "")
+
+
+# ---------- Access tests: admin / assignments / targets / assets ----------
+
+async def _emp(client, db, email):
+    await make_user(db, email, role="employee")
+    return {"Authorization": f"Bearer {(await login(client, email))['access_token']}"}
+
+
+async def test_admin_targets_employee_denied(client, db):
+    h = await _emp(client, db, "t1@t.com")
+    assert (await client.get("/api/admin/targets", headers=h)).status_code == 403
+
+
+async def test_admin_audit_employee_denied(client, db):
+    h = await _emp(client, db, "t2@t.com")
+    assert (await client.get("/api/admin/audit", headers=h)).status_code == 403
+
+
+async def test_admin_targets_admin_allowed(client, db):
+    await make_user(db, "admT@t.com", role="admin")
+    h = {"Authorization": f"Bearer {(await login(client, 'admT@t.com'))['access_token']}"}
+    assert (await client.get("/api/admin/targets", headers=h)).status_code == 200
+
+
+async def test_assignment_create_employee_denied(client, db):
+    h = await _emp(client, db, "t3@t.com")
+    r = await client.post("/api/assignments", headers=h, json={"user_id": "x", "course_id": "y"})
+    assert r.status_code == 403
+
+
+async def test_asset_create_employee_denied(client, db):
+    h = await _emp(client, db, "t4@t.com")
+    r = await client.post("/api/assets", headers=h, json={"name": "X", "serial_number": "S1", "category_id": "c"})
+    assert r.status_code == 403
+
+
+async def test_asset_list_employee_scoped(client, db):
+    h = await _emp(client, db, "t5@t.com")
+    r = await client.get("/api/assets", headers=h)
+    assert r.status_code == 200
+    assert r.json() == []  # employee sees only own assets — none assigned
