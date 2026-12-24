@@ -150,3 +150,62 @@ def test_f8_export_cells_neutralise_formulas():
     assert _safe_export_cell("normal text") == "normal text"
     assert _safe_export_cell(None) == ""
     assert _safe_export_cell(42) == "42"
+
+
+# ---------- F3: persistent login/MFA rate limiting ----------
+
+async def test_f3_login_lockout_after_threshold(client, db, monkeypatch):
+    import app.config as cfg
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_EMAIL", 3)
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_IP", 100)
+    await make_user(db, "lock@test.com", role="employee")
+    for _ in range(3):
+        r = await client.post("/api/auth/login", json={"email": "lock@test.com", "password": "wrong"})
+        assert r.status_code == 401
+    r = await client.post("/api/auth/login", json={"email": "lock@test.com", "password": "wrong"})
+    assert r.status_code == 429
+    # even correct password is blocked while locked
+    r = await client.post("/api/auth/login", json={"email": "lock@test.com", "password": "Test@1234"})
+    assert r.status_code == 429
+
+
+async def test_f3_ip_limit_blocks_regardless_of_email(client, db, monkeypatch):
+    import app.config as cfg
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_EMAIL", 100)
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_IP", 3)
+    for i in range(3):
+        await client.post("/api/auth/login", json={"email": f"u{i}@test.com", "password": "wrong"})
+    r = await client.post("/api/auth/login", json={"email": "new@test.com", "password": "wrong"})
+    assert r.status_code == 429
+
+
+async def test_f3_successful_login_records_and_unlocks(client, db, monkeypatch):
+    import app.config as cfg
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_EMAIL", 2)
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_IP", 100)
+    await make_user(db, "ok@test.com", role="employee")
+    await client.post("/api/auth/login", json={"email": "ok@test.com", "password": "wrong"})
+    r = await client.post("/api/auth/login", json={"email": "ok@test.com", "password": "Test@1234"})
+    assert r.status_code == 200
+    # success doesn't count toward failures — next bad attempt still allowed once
+    r = await client.post("/api/auth/login", json={"email": "ok@test.com", "password": "wrong"})
+    assert r.status_code == 401
+
+
+async def test_f3_mfa_attempts_rate_limited(client, db, monkeypatch):
+    import pyotp
+    import app.config as cfg
+    from app.routers.auth import _mfa_pending_token
+    monkeypatch.setattr(cfg.settings, "MFA_MAX_ATTEMPTS", 2)
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_EMAIL", 100)
+    monkeypatch.setattr(cfg.settings, "LOGIN_MAX_FAILS_PER_IP", 100)
+    emp = await make_user(db, "mfa@test.com", role="employee")
+    emp.mfa_secret = pyotp.random_base32()
+    emp.mfa_enabled = True
+    await db.commit()
+    mtok = _mfa_pending_token(emp.id)
+    for _ in range(2):
+        r = await client.post("/api/auth/mfa/verify", json={"mfa_token": mtok, "code": "000000"})
+        assert r.status_code == 401
+    r = await client.post("/api/auth/mfa/verify", json={"mfa_token": mtok, "code": "000000"})
+    assert r.status_code == 429

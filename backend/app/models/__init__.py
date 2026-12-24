@@ -11,3 +11,4 @@ from app.models.skill_catalog import SkillCatalog
 from app.models.pathway import LearningPathway, PathwayCourse, CoursePrerequisite
 from app.models.badge import Badge, UserBadge, CriteriaType, BadgeTier
 from app.models.escalation import EscalationRule, EscalateTo
+from app.models.login_attempt import LoginAttempt

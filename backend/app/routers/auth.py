@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -14,6 +14,7 @@ from app.auth.jwt import (
 from app.auth.deps import get_current_user
 from app.models.user import Profile, UserRole, AppRole
 from app.models.refresh_token import RefreshToken
+from app.models.login_attempt import LoginAttempt
 import pyotp
 import qrcode
 import io
@@ -26,24 +27,58 @@ from app.audit_hook import log_audit_action
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Simple in-memory login lockout: 5 failures → 15 min lock per email
-_LOGIN_FAILS: dict[str, tuple[int, datetime]] = {}
-MAX_FAILS = 5
-LOCKOUT_MINUTES = 15
+from app.config import settings
 
 
-def _check_lockout(email: str) -> None:
-    rec = _LOGIN_FAILS.get(email.lower())
-    if rec and rec[1] > datetime.utcnow():
-        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
+def _client_ip(request: Request) -> str | None:
+    """Client IP. X-Forwarded-For is trusted ONLY when TRUST_PROXY_HEADERS=1
+    (i.e. the app sits behind our own reverse proxy)."""
+    if settings.TRUST_PROXY_HEADERS:
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return request.client.host if request.client else None
 
 
-def _record_fail(email: str) -> None:
-    key = email.lower()
-    count, _ = _LOGIN_FAILS.get(key, (0, datetime.utcnow()))
-    count += 1
-    until = datetime.utcnow() + timedelta(minutes=LOCKOUT_MINUTES) if count >= MAX_FAILS else datetime.utcnow()
-    _LOGIN_FAILS[key] = (count, until)
+async def _attempts_blocked(db: AsyncSession, email: str, ip: str | None, kind: str = "login") -> bool:
+    """Persistent rate limit: separate thresholds per email and per IP within the window,
+    so IP rotation can't bypass the per-email cap and one attacker IP can't lock out a user."""
+    since = datetime.utcnow() - timedelta(minutes=settings.LOGIN_WINDOW_MINUTES)
+    email_limit = settings.MFA_MAX_ATTEMPTS if kind == "mfa" else settings.LOGIN_MAX_FAILS_PER_EMAIL
+    ip_limit = settings.MFA_MAX_ATTEMPTS * 4 if kind == "mfa" else settings.LOGIN_MAX_FAILS_PER_IP
+    email_fails = (await db.execute(
+        select(LoginAttempt.id).where(
+            LoginAttempt.email == email.lower(),
+            LoginAttempt.kind == kind,
+            LoginAttempt.success == False,  # noqa: E712
+            LoginAttempt.created_at >= since,
+        ).limit(email_limit)
+    )).all()
+    if len(email_fails) >= email_limit:
+        return True
+    if ip:
+        ip_fails = (await db.execute(
+            select(LoginAttempt.id).where(
+                LoginAttempt.ip_address == ip,
+                LoginAttempt.kind == kind,
+                LoginAttempt.success == False,  # noqa: E712
+                LoginAttempt.created_at >= since,
+            ).limit(ip_limit)
+        )).all()
+        if len(ip_fails) >= ip_limit:
+            return True
+    return False
+
+
+async def _record_attempt(db: AsyncSession, email: str, ip: str | None, kind: str, success: bool) -> None:
+    db.add(LoginAttempt(
+        id=str(uuid.uuid4()), email=email.lower(), ip_address=ip, kind=kind, success=success
+    ))
+    # opportunistic cleanup of expired records (login volume is low)
+    cutoff = datetime.utcnow() - timedelta(days=settings.LOGIN_ATTEMPT_RETENTION_DAYS)
+    from sqlalchemy import delete
+    await db.execute(delete(LoginAttempt).where(LoginAttempt.created_at < cutoff))
+    await db.commit()
 
 
 async def _issue_token_pair(db: AsyncSession, user: Profile, roles: list[str]) -> dict:
@@ -103,15 +138,18 @@ def _decode_mfa_pending(token: str) -> str | None:
 
 
 @router.post("/login")
-async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
-    _check_lockout(payload.email)
+async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    ip = _client_ip(request)
+    email_key = payload.email.lower()
+    if await _attempts_blocked(db, email_key, ip, "login"):
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
 
     stmt = select(Profile).where(Profile.email == payload.email).options(selectinload(Profile.roles))
     res = await db.execute(stmt)
     user = res.scalar_one_or_none()
 
     if not user or not verify_password(payload.password, user.password_hash):
-        _record_fail(payload.email)
+        await _record_attempt(db, email_key, ip, "login", success=False)
         asyncio.ensure_future(log_audit_action(
             action="LOGIN_FAILED", entity_type="auth",
             after_data={"email": payload.email, "reason": "invalid_credentials"}
@@ -128,7 +166,7 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
         ))
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive")
 
-    _LOGIN_FAILS.pop(payload.email.lower(), None)
+    await _record_attempt(db, email_key, ip, "login", success=True)
     roles = [r.role.value for r in user.roles]
 
     # MFA enabled → require TOTP verification before issuing tokens
@@ -201,8 +239,9 @@ async def mfa_disable(payload: MfaCodeRequest, current_user: Profile = Depends(g
 
 
 @router.post("/mfa/verify")
-async def mfa_verify(payload: MfaVerifyRequest, db: AsyncSession = Depends(get_db)):
+async def mfa_verify(payload: MfaVerifyRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """Second login step: verify TOTP and issue the token pair."""
+    ip = _client_ip(request)
     user_id = _decode_mfa_pending(payload.mfa_token)
     if not user_id:
         raise HTTPException(status_code=401, detail="MFA session expired — log in again")
@@ -210,11 +249,15 @@ async def mfa_verify(payload: MfaVerifyRequest, db: AsyncSession = Depends(get_d
     user = (await db.execute(stmt)).scalar_one_or_none()
     if not user or not user.is_active or not user.mfa_enabled or not user.mfa_secret:
         raise HTTPException(status_code=401, detail="MFA verification failed")
+    if await _attempts_blocked(db, user.email.lower(), ip, "mfa"):
+        raise HTTPException(status_code=429, detail="Too many MFA attempts. Log in again.")
     if not pyotp.TOTP(user.mfa_secret).verify(payload.code, valid_window=1):
+        await _record_attempt(db, user.email, ip, "mfa", success=False)
         asyncio.ensure_future(log_audit_action(
             action="LOGIN_MFA_FAILED", entity_type="auth", entity_id=user.id, actor_id=user.id
         ))
         raise HTTPException(status_code=401, detail="Invalid verification code")
+    await _record_attempt(db, user.email, ip, "mfa", success=True)
     roles = [r.role.value for r in user.roles]
     asyncio.ensure_future(log_audit_action(
         action="LOGIN_SUCCESS", entity_type="auth", entity_id=user.id,

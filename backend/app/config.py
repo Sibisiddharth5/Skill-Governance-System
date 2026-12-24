@@ -23,6 +23,14 @@ class Settings:
 
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "uploads")
 
+    # Login rate limiting (persistent, DB-backed)
+    TRUST_PROXY_HEADERS: bool = os.getenv("TRUST_PROXY_HEADERS", "0") == "1"
+    LOGIN_WINDOW_MINUTES: int = int(os.getenv("LOGIN_WINDOW_MINUTES", "15"))
+    LOGIN_MAX_FAILS_PER_EMAIL: int = int(os.getenv("LOGIN_MAX_FAILS_PER_EMAIL", "10"))
+    LOGIN_MAX_FAILS_PER_IP: int = int(os.getenv("LOGIN_MAX_FAILS_PER_IP", "30"))
+    MFA_MAX_ATTEMPTS: int = int(os.getenv("MFA_MAX_ATTEMPTS", "5"))
+    LOGIN_ATTEMPT_RETENTION_DAYS: int = int(os.getenv("LOGIN_ATTEMPT_RETENTION_DAYS", "30"))
+
     @property
     def database_url(self) -> str:
         # Standard pymysql URL for migrations or sync
