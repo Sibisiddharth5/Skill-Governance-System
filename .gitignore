@@ -29,3 +29,6 @@ backend/uploads/
 Thumbs.db
 .idea/
 .vscode/
+
+# DB backups (contain personal data)
+backups/
