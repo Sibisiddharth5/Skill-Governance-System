@@ -1,0 +1,140 @@
+import importlib
+import os
+import sys
+import uuid
+from datetime import datetime, timedelta
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import select
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app.models.user import Profile, UserRole, AppRole
+from app.models.refresh_token import RefreshToken
+from app.auth.jwt import create_access_token, create_refresh_token, hash_password
+from tests.conftest import make_user, login
+
+pytestmark = pytest.mark.asyncio
+
+
+# ---------- F1: JWT_SECRET validation ----------
+
+def test_f1_missing_secret_refused(monkeypatch):
+    import app.config as cfg
+    monkeypatch.delenv("JWT_ALLOW_INSECURE", raising=False)
+    monkeypatch.setattr(cfg.settings, "JWT_SECRET", "")
+    with pytest.raises(RuntimeError):
+        cfg._validate_jwt_secret()
+
+
+def test_f1_default_secret_refused(monkeypatch):
+    import app.config as cfg
+    monkeypatch.delenv("JWT_ALLOW_INSECURE", raising=False)
+    monkeypatch.setattr(cfg.settings, "JWT_SECRET", cfg._INSECURE_JWT_SECRET)
+    with pytest.raises(RuntimeError):
+        cfg._validate_jwt_secret()
+
+
+def test_f1_short_secret_refused(monkeypatch):
+    import app.config as cfg
+    monkeypatch.delenv("JWT_ALLOW_INSECURE", raising=False)
+    monkeypatch.setattr(cfg.settings, "JWT_SECRET", "short")
+    with pytest.raises(RuntimeError):
+        cfg._validate_jwt_secret()
+
+
+def test_f1_strong_secret_accepted(monkeypatch):
+    import app.config as cfg
+    monkeypatch.delenv("JWT_ALLOW_INSECURE", raising=False)
+    monkeypatch.setattr(cfg.settings, "JWT_SECRET", "x" * 48)
+    cfg._validate_jwt_secret()  # must not raise
+
+
+# ---------- F2: privilege escalation via PATCH /api/users/{id} ----------
+
+async def test_f2_employee_cannot_change_own_role(client, db):
+    emp = await make_user(db, "emp1@test.com", role="employee")
+    token = (await login(client, "emp1@test.com"))["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+
+    r = await client.patch(f"/api/users/{emp.id}", headers=h,
+                           json={"role": "admin", "is_active": True})
+    assert r.status_code in (200, 400, 403)
+
+    # role must NOT have become admin
+    roles = (await db.execute(select(UserRole).where(UserRole.user_id == emp.id))).scalars().all()
+    assert all(r.role != AppRole.admin for r in roles), "employee escalated to admin!"
+
+
+async def test_f2_employee_cannot_deactivate_self(client, db):
+    emp = await make_user(db, "emp2@test.com", role="employee")
+    token = (await login(client, "emp2@test.com"))["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r = await client.patch(f"/api/users/{emp.id}", headers=h, json={"is_active": False})
+    assert r.status_code == 400
+
+
+async def test_f2_employee_cannot_update_other_user(client, db):
+    emp = await make_user(db, "emp3@test.com", role="employee")
+    other = await make_user(db, "other@test.com", role="employee")
+    token = (await login(client, "emp3@test.com"))["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r = await client.patch(f"/api/users/{other.id}", headers=h, json={"full_name": "Hacked"})
+    assert r.status_code == 403
+
+
+async def test_f2_admin_can_change_role(client, db):
+    admin = await make_user(db, "admin@test.com", role="admin")
+    emp = await make_user(db, "emp4@test.com", role="employee")
+    token = (await login(client, "admin@test.com"))["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r = await client.patch(f"/api/users/{emp.id}", headers=h, json={"role": "admin"})
+    assert r.status_code == 200
+    roles = (await db.execute(select(UserRole).where(UserRole.user_id == emp.id))).scalars().all()
+    assert any(r.role == AppRole.admin for r in roles)
+
+
+# ---------- F5: refresh token revocation / reuse ----------
+
+async def test_f5_revoked_refresh_rejected(client, db):
+    emp = await make_user(db, "emp5@test.com", role="employee")
+    login_data = await login(client, "emp5@test.com")
+    rt = login_data["refresh_token"]
+
+    # revoke the token directly in DB
+    row = (await db.execute(select(RefreshToken).where(RefreshToken.jti == __import__("app.auth.jwt", fromlist=["decode_refresh_token"]).decode_refresh_token(rt)["jti"]))).scalar_one()
+    row.revoked = True
+    await db.commit()
+
+    r = await client.post("/api/auth/refresh", json={"refresh_token": rt})
+    assert r.status_code == 401
+
+
+async def test_f5_mfa_pending_token_not_accepted_as_access(client, db):
+    emp = await make_user(db, "emp6@test.com", role="employee")
+    pending = create_access_token(emp.id, ["employee"], expires_delta=timedelta(minutes=5))
+    # forge type=mfa_pending
+    from jose import jwt as jose_jwt
+    tok = jose_jwt.encode({"sub": emp.id, "type": "mfa_pending", "exp": datetime.utcnow() + timedelta(minutes=5)},
+                          __import__("app.config", fromlist=["settings"]).settings.JWT_SECRET,
+                          algorithm="HS256")
+    r = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
+    assert r.status_code == 401
+
+
+# ---------- F6: MFA enforcement at login ----------
+
+async def test_f6_mfa_enabled_requires_second_step(client, db):
+    import pyotp
+    emp = await make_user(db, "emp7@test.com", role="employee")
+    secret = pyotp.random_base32()
+    emp.mfa_secret = secret
+    emp.mfa_enabled = True
+    await db.commit()
+
+    r = await client.post("/api/auth/login", json={"email": "emp7@test.com", "password": "Test@1234"})
+    assert r.status_code == 200
+    data = r.json()
+    assert data.get("mfa_required") is True
+    assert "access_token" not in data
