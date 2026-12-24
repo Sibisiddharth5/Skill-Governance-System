@@ -277,7 +277,7 @@ async def create_pathway(
         return populate_pathway_aggregates(saved_pw)
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 @router.patch("/{pathway_id}", response_model=LearningPathwaySchema)
 async def update_pathway(
@@ -339,7 +339,7 @@ async def update_pathway(
         return populate_pathway_aggregates(saved_pw)
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 @router.delete("/{pathway_id}")
 async def delete_pathway(
@@ -374,4 +374,4 @@ async def delete_pathway(
         return {"message": "Pathway deleted successfully"}
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")

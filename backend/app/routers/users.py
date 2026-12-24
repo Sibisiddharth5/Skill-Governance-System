@@ -644,4 +644,4 @@ async def delete_user(
         return {"message": "User deleted successfully"}
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")

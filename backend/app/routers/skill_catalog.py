@@ -165,7 +165,7 @@ async def create_skill(
         return new_skill
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 @router.patch("/{skill_id}", response_model=SkillCatalogSchema)
 async def update_skill(
@@ -188,7 +188,7 @@ async def update_skill(
         return skill
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 @router.delete("/{skill_id}")
 async def delete_skill(
@@ -207,5 +207,5 @@ async def delete_skill(
         return {"message": "Skill deleted successfully"}
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 

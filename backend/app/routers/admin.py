@@ -424,7 +424,7 @@ async def delete_credit_target(
         return {"message": "Target deleted successfully"}
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 
 

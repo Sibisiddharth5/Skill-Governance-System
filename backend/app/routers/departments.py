@@ -76,7 +76,7 @@ async def create_department(
         return new_dept
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
 
 @router.patch("/{dept_id}", response_model=DepartmentSchema)
 async def update_department(
@@ -99,4 +99,4 @@ async def update_department(
         return dept
     except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail="Invalid request")
