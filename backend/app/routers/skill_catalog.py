@@ -4,11 +4,13 @@ from sqlalchemy.future import select
 from sqlalchemy import func, or_
 from typing import List
 import uuid
+import asyncio
 
 from app.database import get_db
 from app.auth.deps import require_admin, require_manager_or_admin, get_current_user
 from app.models.user import Profile
 from app.models.skill_catalog import SkillCatalog
+from app.audit_hook import log_audit_action
 from app.models.course import Course, CourseSkillMap
 from app.schemas.skill_catalog import SkillCatalogCreate, SkillCatalogUpdate, SkillCatalogSchema, MappedCourseItem
 
@@ -162,6 +164,7 @@ async def create_skill(
     try:
         await db.commit()
         await db.refresh(new_skill)
+        asyncio.ensure_future(log_audit_action(action="SKILL_CREATED", entity_type="skill_catalog", entity_id=new_skill.id, after_data={"name": new_skill.name, "family": new_skill.family, "credits": new_skill.credits}, actor_id=current_user.id))
         return new_skill
     except Exception as e:
         await db.rollback()
@@ -185,6 +188,7 @@ async def update_skill(
     try:
         await db.commit()
         await db.refresh(skill)
+        asyncio.ensure_future(log_audit_action(action="SKILL_UPDATED", entity_type="skill_catalog", entity_id=skill.id, after_data={"name": skill.name, "fields": list(update_data.model_dump(exclude_unset=True).keys())}, actor_id=current_user.id))
         return skill
     except Exception as e:
         await db.rollback()
@@ -204,6 +208,7 @@ async def delete_skill(
     await db.delete(skill)
     try:
         await db.commit()
+        asyncio.ensure_future(log_audit_action(action="SKILL_DELETED", entity_type="skill_catalog", entity_id=skill_id, after_data={"name": skill.name}, actor_id=current_user.id))
         return {"message": "Skill deleted successfully"}
     except Exception as e:
         await db.rollback()

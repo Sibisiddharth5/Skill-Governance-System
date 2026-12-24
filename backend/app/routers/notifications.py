@@ -6,12 +6,14 @@ from sqlalchemy.sql import func
 from typing import List
 from datetime import datetime, date
 import uuid
+import asyncio
 
 from app.database import get_db, AsyncSessionLocal
 from app.auth.deps import get_current_user, require_admin
 from app.models.user import Profile, UserRole, AppRole
 from app.services.email_service import send_email
 from app.services import email_templates
+from app.audit_hook import log_audit_action
 from app.models.notification import Notification
 from app.models.assignment import Assignment, AssignmentStatus
 from app.models.escalation import EscalationRule, EscalateTo
@@ -280,4 +282,5 @@ async def generate_notifications(
 ):
     """Manual trigger for the notification/escalation engine (also runs on a schedule)."""
     count = await run_notification_cycle(db)
+    asyncio.ensure_future(log_audit_action(action="NOTIFICATIONS_GENERATED", entity_type="notification", after_data={"count": count}, actor_id=current_user.id))
     return {"message": f"Generated {count} notifications and escalations"}

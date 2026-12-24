@@ -3,11 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from typing import List
 import uuid
+import asyncio
 
 from app.database import get_db
 from app.auth.deps import require_admin, get_current_user
 from app.models.user import Profile
 from app.models.department import Department
+from app.audit_hook import log_audit_action
 from app.schemas.department import DepartmentCreate, DepartmentUpdate, DepartmentSchema, OrgChartNode
 
 router = APIRouter(prefix="/departments", tags=["departments"])
@@ -73,6 +75,7 @@ async def create_department(
     try:
         await db.commit()
         await db.refresh(new_dept)
+        asyncio.ensure_future(log_audit_action(action="DEPARTMENT_CREATED", entity_type="department", entity_id=new_dept.id, after_data={"name": new_dept.name}, actor_id=current_user.id))
         return new_dept
     except Exception as e:
         await db.rollback()
@@ -96,6 +99,7 @@ async def update_department(
     try:
         await db.commit()
         await db.refresh(dept)
+        asyncio.ensure_future(log_audit_action(action="DEPARTMENT_UPDATED", entity_type="department", entity_id=dept.id, after_data={"name": dept.name}, actor_id=current_user.id))
         return dept
     except Exception as e:
         await db.rollback()

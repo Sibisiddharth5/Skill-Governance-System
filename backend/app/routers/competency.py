@@ -1,4 +1,5 @@
 import uuid
+import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -11,6 +12,7 @@ from app.database import get_db
 from app.auth.deps import get_current_user, require_admin, require_manager_or_admin
 from app.models.user import Profile, AppRole
 from app.models.competency import CompetencyMatrix
+from app.audit_hook import log_audit_action
 
 router = APIRouter(prefix="/competency", tags=["competency"])
 
@@ -93,6 +95,12 @@ async def upsert_competency(
         db.add(existing)
     await db.commit()
     await db.refresh(existing)
+    asyncio.ensure_future(log_audit_action(
+        action="COMPETENCY_UPSERTED", entity_type="competency_matrix", entity_id=existing.id,
+        after_data={"role": payload.role, "skill_name": payload.skill_name,
+                    "required_level": payload.required_level, "weightage": str(payload.weightage)},
+        actor_id=current_user.id,
+    ))
     return existing
 
 
@@ -108,6 +116,11 @@ async def delete_competency(
         raise HTTPException(status_code=404, detail="Entry not found")
     await db.delete(entry)
     await db.commit()
+    asyncio.ensure_future(log_audit_action(
+        action="COMPETENCY_DELETED", entity_type="competency_matrix", entity_id=id,
+        after_data={"role": entry.role, "skill_name": entry.skill_name},
+        actor_id=current_user.id,
+    ))
     return {"message": "Deleted"}
 
 

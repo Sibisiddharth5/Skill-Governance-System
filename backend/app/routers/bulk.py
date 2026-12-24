@@ -4,10 +4,12 @@ from sqlalchemy.future import select
 import csv
 import io
 import uuid
+import asyncio
 from app.database import get_db
 from app.auth.deps import require_admin
 from app.models.user import Profile, UserRole, AppRole
 from app.auth.jwt import hash_password
+from app.audit_hook import log_audit_action
 
 router = APIRouter(prefix="/bulk", tags=["bulk"])
 
@@ -91,6 +93,12 @@ async def import_users(
     except Exception as e:
         await db.rollback()
         raise HTTPException(status_code=400, detail=f"Commit failed: {str(e)}")
+
+    asyncio.ensure_future(log_audit_action(
+        action="USERS_BULK_IMPORTED", entity_type="profile",
+        after_data={"created": count_new, "updated": count_updated, "errors": len(errors)},
+        actor_id=current_user.id,
+    ))
 
     return {
         "message": f"Imported {count_new} new users, updated {count_updated} existing users.",

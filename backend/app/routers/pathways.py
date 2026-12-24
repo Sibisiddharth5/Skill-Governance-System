@@ -4,12 +4,14 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from typing import List
 import uuid
+import asyncio
 
 from app.database import get_db
 from app.auth.deps import require_admin, require_manager_or_admin, get_current_user
 from app.models.user import Profile, AppRole
 from app.models.pathway import LearningPathway, PathwayCourse
 from app.models.course import Course, CourseSkillMap
+from app.audit_hook import log_audit_action
 from app.schemas.pathway import LearningPathwayCreate, LearningPathwayUpdate, LearningPathwaySchema
 
 router = APIRouter(prefix="/pathways", tags=["pathways"])
@@ -274,6 +276,12 @@ async def create_pathway(
         )
         res = await db.execute(stmt)
         saved_pw = res.scalar_one()
+        asyncio.ensure_future(log_audit_action(
+            action="PATHWAY_CREATED", entity_type="learning_pathway", entity_id=pathway.id,
+            after_data={"name": pathway.name, "is_published": pathway.is_published,
+                        "course_count": len(seen_courses)},
+            actor_id=current_user.id,
+        ))
         return populate_pathway_aggregates(saved_pw)
     except Exception as e:
         await db.rollback()
@@ -336,6 +344,11 @@ async def update_pathway(
         )
         res = await db.execute(stmt)
         saved_pw = res.scalar_one()
+        asyncio.ensure_future(log_audit_action(
+            action="PATHWAY_UPDATED", entity_type="learning_pathway", entity_id=pathway.id,
+            after_data={"name": pathway.name, "fields": list(update_dict.keys())},
+            actor_id=current_user.id,
+        ))
         return populate_pathway_aggregates(saved_pw)
     except Exception as e:
         await db.rollback()
@@ -371,6 +384,11 @@ async def delete_pathway(
     await db.delete(pathway)
     try:
         await db.commit()
+        asyncio.ensure_future(log_audit_action(
+            action="PATHWAY_DELETED", entity_type="learning_pathway", entity_id=pathway_id,
+            after_data={"name": pathway.name},
+            actor_id=current_user.id,
+        ))
         return {"message": "Pathway deleted successfully"}
     except Exception as e:
         await db.rollback()

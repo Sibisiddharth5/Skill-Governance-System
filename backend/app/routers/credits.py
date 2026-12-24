@@ -5,11 +5,13 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import func
 from typing import List
 import uuid
+import asyncio
 from datetime import datetime, date
 
 from app.database import get_db
 from app.auth.deps import get_current_user, require_admin, require_manager_or_admin
 from app.models.user import Profile, AppRole
+from app.audit_hook import log_audit_action
 from app.models.credit import CreditLedger, TxnType
 from app.models.system_settings import SystemSettings
 from app.schemas.credit import CreditLedgerWithCourse, CreditLedgerCreate
@@ -112,6 +114,13 @@ async def create_credit_entry(
     
     ledger_schema = CreditLedgerWithCourse.from_orm(created_entry)
     ledger_schema.creator_name = current_user.full_name
+    asyncio.ensure_future(log_audit_action(
+        action="CREDIT_CREATED", entity_type="credit_ledger", entity_id=entry_id,
+        after_data={"user_id": payload.user_id, "course_id": payload.course_id,
+                    "assignment_id": payload.assignment_id, "credits": payload.credits,
+                    "txn_type": str(payload.txn_type), "year": payload.year},
+        actor_id=current_user.id,
+    ))
     return ledger_schema
 
 
@@ -175,6 +184,12 @@ async def expire_old_credits(
         total_expired_credits += award.credits
 
     await db.commit()
+    asyncio.ensure_future(log_audit_action(
+        action="CREDITS_EXPIRED", entity_type="credit_ledger",
+        after_data={"expired_count": expired_count, "total_credits": total_expired_credits,
+                    "cutoff_year": cutoff_year, "expiry_years_policy": expiry_years},
+        actor_id=current_user.id,
+    ))
     return {
         "message": f"Expired {expired_count} credit awards",
         "total_credits_expired": total_expired_credits,
