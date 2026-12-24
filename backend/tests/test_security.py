@@ -235,3 +235,66 @@ def test_f4_strong_password_accepted():
     from app.schemas.auth import SignupRequest
     r = SignupRequest(email="a@b.com", password="Tr0ub4dor&3xK9", full_name="A")
     assert r.password == "Tr0ub4dor&3xK9"
+
+
+# ---------- IDOR / role access ----------
+
+async def _mk_evidence(db, owner, eid=None):
+    import uuid as _u
+    from app.models.evidence import Evidence
+    ev = Evidence(id=eid or str(_u.uuid4()), user_id=owner.id,
+                  file_path="nonexistent.pdf", file_name="cert.pdf")
+    db.add(ev); await db.commit(); return ev
+
+
+async def test_idor_evidence_file_other_user_denied(client, db):
+    owner = await make_user(db, "owner@test.com", role="employee")
+    attacker = await make_user(db, "atk@test.com", role="employee")
+    ev = await _mk_evidence(db, owner)
+    token = (await login(client, "atk@test.com"))["access_token"]
+    r = await client.get(f"/api/evidence/{ev.id}/file",
+                         headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 403
+
+
+async def test_idor_evidence_file_owner_allowed_past_authz(client, db):
+    owner = await make_user(db, "own2@test.com", role="employee")
+    ev = await _mk_evidence(db, owner)
+    token = (await login(client, "own2@test.com"))["access_token"]
+    r = await client.get(f"/api/evidence/{ev.id}/file",
+                         headers={"Authorization": f"Bearer {token}"})
+    # passes authz, fails only on missing physical file
+    assert r.status_code == 404
+
+
+async def test_role_users_list_scoping(client, db):
+    emp = await make_user(db, "empA@test.com", role="employee")
+    await make_user(db, "empB@test.com", role="employee")
+    token = (await login(client, "empA@test.com"))["access_token"]
+    r = await client.get("/api/users", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data) == 1 and data[0]["email"] == "empA@test.com"
+
+
+async def test_role_admin_sees_all_users(client, db):
+    await make_user(db, "adm@test.com", role="admin")
+    await make_user(db, "u1@test.com", role="employee")
+    await make_user(db, "u2@test.com", role="employee")
+    token = (await login(client, "adm@test.com"))["access_token"]
+    r = await client.get("/api/users", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    assert len(r.json()) == 3
+
+
+async def test_role_employee_cannot_create_user(client, db):
+    await make_user(db, "empC@test.com", role="employee")
+    token = (await login(client, "empC@test.com"))["access_token"]
+    r = await client.post("/api/users", headers={"Authorization": f"Bearer {token}"},
+                          json={"email": "x@x.com", "full_name": "X", "password": "Tr0ub4dor&3xK9", "role": "admin"})
+    assert r.status_code == 403
+
+
+async def test_unauthenticated_rejected(client):
+    r = await client.get("/api/users")
+    assert r.status_code in (401, 403)
