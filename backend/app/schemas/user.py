@@ -1,7 +1,8 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional, List
 from datetime import datetime
 from app.models.user import AppRole
+from app.auth.password_policy import validate_password_strength
 
 class UserRoleSchema(BaseModel):
     id: str
@@ -44,6 +45,11 @@ class UserCreate(BaseModel):
     email: EmailStr
     full_name: str
     password: str
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, v, info):
+        return validate_password_strength(v, info.data.get("email"))
     role: AppRole
     employee_code: Optional[str] = None
     department: Optional[str] = None

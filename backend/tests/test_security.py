@@ -209,3 +209,29 @@ async def test_f3_mfa_attempts_rate_limited(client, db, monkeypatch):
         assert r.status_code == 401
     r = await client.post("/api/auth/mfa/verify", json={"mfa_token": mtok, "code": "000000"})
     assert r.status_code == 429
+
+
+# ---------- F4: server-side password policy ----------
+
+def test_f4_short_password_rejected():
+    from app.schemas.auth import SignupRequest
+    with pytest.raises(Exception):
+        SignupRequest(email="a@b.com", password="short1", full_name="A")
+
+
+def test_f4_common_password_rejected():
+    from app.schemas.auth import SignupRequest
+    with pytest.raises(Exception):
+        SignupRequest(email="a@b.com", password="password123", full_name="A")
+
+
+def test_f4_email_name_in_password_rejected():
+    from app.schemas.auth import SignupRequest
+    with pytest.raises(Exception):
+        SignupRequest(email="john@b.com", password="myjohnpass99", full_name="A")
+
+
+def test_f4_strong_password_accepted():
+    from app.schemas.auth import SignupRequest
+    r = SignupRequest(email="a@b.com", password="Tr0ub4dor&3xK9", full_name="A")
+    assert r.password == "Tr0ub4dor&3xK9"
