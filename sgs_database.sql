@@ -769,7 +769,7 @@ CREATE TABLE `courses` (
   `course_category` enum('internal','external_certification') NOT NULL DEFAULT 'internal',
   `course_type` enum('mandatory','role_mandatory','recommended','optional') NOT NULL DEFAULT 'optional',
   `duration_days` int(11) NOT NULL DEFAULT 1,
-  `applicable_year` int(11) NOT NULL DEFAULT year(curdate()),
+  `applicable_year` int(11) NOT NULL DEFAULT (year(curdate())),
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `is_published` tinyint(1) NOT NULL DEFAULT 0,
   `fixed_credits` int(11) NOT NULL DEFAULT 0,
@@ -874,7 +874,7 @@ CREATE TABLE `credit_ledger` (
   `assignment_id` char(36) DEFAULT NULL,
   `credits` int(11) NOT NULL,
   `txn_type` enum('award','reset','expire','adjustment') NOT NULL,
-  `year` int(11) NOT NULL DEFAULT year(curdate()),
+  `year` int(11) NOT NULL DEFAULT (year(curdate())),
   `note` text DEFAULT NULL,
   `created_by` char(36) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
@@ -953,7 +953,7 @@ CREATE TABLE `email_automation_rules` (
   `description` varchar(500) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `email_automation_rules`
@@ -996,7 +996,7 @@ CREATE TABLE `email_campaigns` (
   `created_by` char(36) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `email_campaigns`
@@ -1113,7 +1113,7 @@ CREATE TABLE `email_templates` (
   `created_by` char(36) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `email_templates`
@@ -1207,7 +1207,7 @@ CREATE TABLE `knowledge_posts` (
   `title` varchar(500) NOT NULL,
   `body` text NOT NULL,
   `course_id` char(36) DEFAULT NULL,
-  `skill_tags` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '[]' CHECK (json_valid(`skill_tags`)),
+  `skill_tags` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`skill_tags`)),
   `visibility` varchar(50) NOT NULL DEFAULT 'org',
   `status` varchar(50) NOT NULL DEFAULT 'submitted',
   `rejection_reason` text DEFAULT NULL,
@@ -1486,7 +1486,7 @@ CREATE TABLE `scheduled_reports` (
   `name` varchar(255) NOT NULL,
   `report_type` varchar(100) NOT NULL,
   `frequency` enum('daily','weekly','monthly','quarterly') NOT NULL DEFAULT 'monthly',
-  `recipients` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '[]' CHECK (json_valid(`recipients`)),
+  `recipients` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`recipients`)),
   `filters` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`filters`)),
   `last_run_at` datetime DEFAULT NULL,
   `next_run_at` datetime DEFAULT NULL,
@@ -1507,7 +1507,7 @@ CREATE TABLE `skill_catalog` (
   `family` varchar(255) DEFAULT NULL,
   `category` varchar(255) DEFAULT NULL,
   `description` text DEFAULT NULL,
-  `proficiency_levels` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '["beginner","intermediate","advanced","expert"]' CHECK (json_valid(`proficiency_levels`)),
+  `proficiency_levels` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`proficiency_levels`)),
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_by` char(36) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),

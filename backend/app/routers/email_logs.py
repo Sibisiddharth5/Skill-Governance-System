@@ -54,6 +54,7 @@ class SmtpSettingsUpdate(BaseModel):
     smtp_pass: Optional[str] = None
     smtp_tls: Optional[str] = None
     email_from_name: Optional[str] = None
+    email_from: Optional[str] = None
 
 
 class SmtpTestRequest(BaseModel):
@@ -64,6 +65,7 @@ class SmtpTestRequest(BaseModel):
     smtp_pass: Optional[str] = None
     smtp_tls: Optional[str] = None
     email_from_name: Optional[str] = None
+    email_from: Optional[str] = None
 
 
 class TemplateCreate(BaseModel):
@@ -180,7 +182,7 @@ async def get_smtp_settings(
     db: AsyncSession = Depends(get_db),
 ):
     """Admin: get current SMTP configuration."""
-    keys = ["smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_tls", "email_from_name"]
+    keys = ["smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_tls", "email_from_name", "email_from"]
     res = await db.execute(select(SystemSettings).where(SystemSettings.key_name.in_(keys)))
     rows = {r.key_name: r.value_data for r in res.scalars().all()}
     has_pass = bool(rows.get("smtp_pass"))

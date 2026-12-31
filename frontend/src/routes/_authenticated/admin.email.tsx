@@ -1578,6 +1578,19 @@ function SmtpSettingsTab() {
             />
           </div>
 
+          <div>
+            <Label>From Email Address</Label>
+            <Input
+              type="email"
+              value={val("email_from")}
+              onChange={(e) => setForm({ ...form, email_from: e.target.value })}
+              placeholder="noreply@yourdomain.com (must be verified in SES)"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Required for Amazon SES — the SMTP username is not an email address. Must be a verified SES identity.
+            </p>
+          </div>
+
           <div className="flex items-center gap-3 pt-2">
             <Switch
               id="smtp_tls"

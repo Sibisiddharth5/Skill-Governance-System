@@ -37,7 +37,7 @@ function Landing() {
             ) : (
               <>
                 <Button asChild variant="ghost"><Link to="/login">Sign in</Link></Button>
-                <Button asChild><Link to="/signup">Get started</Link></Button>
+                <Button asChild><Link to="/login">Open dashboard</Link></Button>
               </>
             ))}
           </nav>
@@ -60,8 +60,7 @@ function Landing() {
               A policy-driven platform that unifies learning, credits, compliance, and capability reporting — from internal training to client-required external certifications.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link to={(user ? `/${role}/dashboard` : "/signup") as any}>{user ? "Go to dashboard" : "Create your workspace"} <ArrowRight className="h-4 w-4" /></Link></Button>
-              {!user && <Button asChild variant="outline" size="lg"><Link to="/login">Sign in</Link></Button>}
+              <Button asChild size="lg"><Link to={(user ? `/${role}/dashboard` : "/login") as any}>{user ? "Go to dashboard" : "Sign in"} <ArrowRight className="h-4 w-4" /></Link></Button>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
               {["Role-based access", "Immutable audit log", "Manager workflows", "External-cert costing"].map((t) => (
@@ -94,9 +93,9 @@ function Landing() {
         <section className="border-t bg-gradient-to-br from-primary/5 to-accent/30">
           <div className="mx-auto max-w-7xl px-6 py-16 text-center">
             <h2 className="text-page-title md:text-4xl">Ready to govern your workforce capability?</h2>
-            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">Spin up your workspace in minutes. First user becomes the admin.</p>
+            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">Sign in to access your learning dashboard, assignments, and reports.</p>
             <div className="mt-6 flex justify-center gap-3">
-              <Button asChild size="lg"><Link to={(user ? `/${role}/dashboard` : "/signup") as any}>{user ? "Open dashboard" : "Get started free"} <ArrowRight className="h-4 w-4" /></Link></Button>
+              <Button asChild size="lg"><Link to={(user ? `/${role}/dashboard` : "/login") as any}>{user ? "Open dashboard" : "Sign in"} <ArrowRight className="h-4 w-4" /></Link></Button>
             </div>
           </div>
         </section>

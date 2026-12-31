@@ -41,7 +41,7 @@ async def get_smtp_config(custom_overrides: Optional[dict] = None) -> dict:
             res = await session.execute(
                 select(SystemSettings).where(SystemSettings.key_name.in_([
                     "smtp_host", "smtp_port", "smtp_user", "smtp_pass",
-                    "smtp_tls", "email_from_name"
+                    "smtp_tls", "email_from_name", "email_from"
                 ]))
             )
             rows = {r.key_name: r.value_data for r in res.scalars().all()}
@@ -53,6 +53,7 @@ async def get_smtp_config(custom_overrides: Optional[dict] = None) -> dict:
                 "password": rows.get("smtp_pass", ""),
                 "tls": str(rows.get("smtp_tls", "true")).lower() in ("true", "1", "yes"),
                 "from_name": rows.get("email_from_name", "SGS Platform"),
+                "from_email": rows.get("email_from", ""),
             }
             if custom_overrides:
                 for k, v in custom_overrides.items():
@@ -69,10 +70,24 @@ async def get_smtp_config(custom_overrides: Optional[dict] = None) -> dict:
                             cfg["tls"] = str(v).lower() in ("true", "1", "yes")
                         elif k == "email_from_name":
                             cfg["from_name"] = v
+                        elif k == "email_from":
+                            cfg["from_email"] = v
             return cfg
     except Exception as e:
         logger.error(f"Error fetching SMTP config: {e}")
         return {}
+
+
+def _from_addr(cfg: dict) -> str:
+    """Build a valid From header. SES-style SMTP usernames aren't email addresses,
+    so prefer the dedicated email_from setting, then a user that looks like an email."""
+    email = cfg.get("from_email") or ""
+    if not email and "@" in (cfg.get("user") or ""):
+        email = cfg["user"]
+    if not email:
+        email = "noreply@localhost"
+    name = cfg.get("from_name") or "SGS Platform"
+    return f"{name} <{email}>"
 
 
 def test_smtp_sync(cfg: dict, test_email: str) -> dict:
@@ -80,7 +95,7 @@ def test_smtp_sync(cfg: dict, test_email: str) -> dict:
     if not cfg.get("host"):
         return {"success": False, "error": "SMTP Host is required."}
     
-    from_addr = f"{cfg.get('from_name', 'SGS Platform')} <{cfg.get('user', 'noreply@sgs.local')}>"
+    from_addr = _from_addr(cfg)
     
     msg = MIMEMultipart("alternative")
     msg["Subject"] = "SGS Platform — SMTP Test Email"
@@ -196,7 +211,7 @@ def _smtp_send(cfg: dict, to_email: str, subject: str, body_html: str) -> None:
     """Synchronous SMTP send running inside thread executor."""
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
-    from_addr = f"{cfg.get('from_name', 'SGS Platform')} <{cfg.get('user', 'noreply@sgs.local')}>" if cfg.get("user") else "noreply@sgs.local"
+    from_addr = _from_addr(cfg)
     msg["From"] = from_addr
     msg["To"] = to_email
     msg.attach(MIMEText(body_html, "html"))

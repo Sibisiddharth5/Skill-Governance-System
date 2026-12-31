@@ -9,40 +9,43 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedInternRouteImport } from './routes/_authenticated/intern'
-import { Route as AuthenticatedSkillsSkillIdRouteImport } from './routes/_authenticated/skills.$skillId'
-import { Route as AuthenticatedPathwaysPathwayIdRouteImport } from './routes/_authenticated/pathways.$pathwayId'
-import { Route as AuthenticatedManagerTeamRouteImport } from './routes/_authenticated/manager.team'
-import { Route as AuthenticatedCoursesCourseIdRouteImport } from './routes/_authenticated/courses.$courseId'
-import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
-import { Route as AuthenticatedAdminTargetsRouteImport } from './routes/_authenticated/admin.targets'
-import { Route as AuthenticatedAdminSkillsRouteImport } from './routes/_authenticated/admin.skills'
-import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
-import { Route as AuthenticatedAdminPathwaysRouteImport } from './routes/_authenticated/admin.pathways'
-import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
-import { Route as AuthenticatedAdminCoursesRouteImport } from './routes/_authenticated/admin.courses'
-import { Route as AuthenticatedAdminBadgesRouteImport } from './routes/_authenticated/admin.badges'
-import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
-import { Route as AuthenticatedAdminAssetsRouteImport } from './routes/_authenticated/admin.assets'
-import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authenticated/admin.approvals'
-import { Route as AuthenticatedRoleSkillsRouteImport } from './routes/_authenticated/$role.skills'
-import { Route as AuthenticatedRoleReportsRouteImport } from './routes/_authenticated/$role.reports'
-import { Route as AuthenticatedRolePathwaysRouteImport } from './routes/_authenticated/$role.pathways'
-import { Route as AuthenticatedRoleNotificationsRouteImport } from './routes/_authenticated/$role.notifications'
-import { Route as AuthenticatedRoleKnowledgeRouteImport } from './routes/_authenticated/$role.knowledge'
-import { Route as AuthenticatedRoleDashboardRouteImport } from './routes/_authenticated/$role.dashboard'
-import { Route as AuthenticatedRoleCoursesRouteImport } from './routes/_authenticated/$role.courses'
-import { Route as AuthenticatedRoleAssignmentsRouteImport } from './routes/_authenticated/$role.assignments'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRoleAssetsRouteImport } from './routes/_authenticated/$role.assets'
+import { Route as AuthenticatedRoleAssignmentsRouteImport } from './routes/_authenticated/$role.assignments'
+import { Route as AuthenticatedRoleCoursesRouteImport } from './routes/_authenticated/$role.courses'
+import { Route as AuthenticatedRoleDashboardRouteImport } from './routes/_authenticated/$role.dashboard'
+import { Route as AuthenticatedRoleKnowledgeRouteImport } from './routes/_authenticated/$role.knowledge'
+import { Route as AuthenticatedRoleNotificationsRouteImport } from './routes/_authenticated/$role.notifications'
+import { Route as AuthenticatedRolePathwaysRouteImport } from './routes/_authenticated/$role.pathways'
+import { Route as AuthenticatedRoleReportsRouteImport } from './routes/_authenticated/$role.reports'
+import { Route as AuthenticatedRoleSkillsRouteImport } from './routes/_authenticated/$role.skills'
+import { Route as AuthenticatedAdminApprovalsRouteImport } from './routes/_authenticated/admin.approvals'
+import { Route as AuthenticatedAdminAssetsRouteImport } from './routes/_authenticated/admin.assets'
+import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
+import { Route as AuthenticatedAdminBadgesRouteImport } from './routes/_authenticated/admin.badges'
+import { Route as AuthenticatedAdminCoursesRouteImport } from './routes/_authenticated/admin.courses'
+import { Route as AuthenticatedAdminEmailRouteImport } from './routes/_authenticated/admin.email'
+import { Route as AuthenticatedAdminPathwaysRouteImport } from './routes/_authenticated/admin.pathways'
+import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
+import { Route as AuthenticatedAdminSkillsRouteImport } from './routes/_authenticated/admin.skills'
+import { Route as AuthenticatedAdminTargetsRouteImport } from './routes/_authenticated/admin.targets'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as AuthenticatedCoursesCourseIdRouteImport } from './routes/_authenticated/courses.$courseId'
+import { Route as AuthenticatedManagerTeamRouteImport } from './routes/_authenticated/manager.team'
+import { Route as AuthenticatedPathwaysPathwayIdRouteImport } from './routes/_authenticated/pathways.$pathwayId'
+import { Route as AuthenticatedSkillsSkillIdRouteImport } from './routes/_authenticated/skills.$skillId'
 
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -50,145 +53,25 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedInternRoute = AuthenticatedInternRouteImport.update({
+  id: '/intern',
+  path: '/intern',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedInternRoute = AuthenticatedInternRouteImport.update({
-  id: '/intern',
-  path: '/intern',
+const AuthenticatedRoleAssetsRoute = AuthenticatedRoleAssetsRouteImport.update({
+  id: '/$role/assets',
+  path: '/$role/assets',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSkillsSkillIdRoute =
-  AuthenticatedSkillsSkillIdRouteImport.update({
-    id: '/skills/$skillId',
-    path: '/skills/$skillId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPathwaysPathwayIdRoute =
-  AuthenticatedPathwaysPathwayIdRouteImport.update({
-    id: '/pathways/$pathwayId',
-    path: '/pathways/$pathwayId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedManagerTeamRoute =
-  AuthenticatedManagerTeamRouteImport.update({
-    id: '/manager/team',
-    path: '/manager/team',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedCoursesCourseIdRoute =
-  AuthenticatedCoursesCourseIdRouteImport.update({
-    id: '/courses/$courseId',
-    path: '/courses/$courseId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
-  id: '/admin/users',
-  path: '/admin/users',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminTargetsRoute =
-  AuthenticatedAdminTargetsRouteImport.update({
-    id: '/admin/targets',
-    path: '/admin/targets',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminSkillsRoute =
-  AuthenticatedAdminSkillsRouteImport.update({
-    id: '/admin/skills',
-    path: '/admin/skills',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminSecurityRoute =
-  AuthenticatedAdminSecurityRouteImport.update({
-    id: '/admin/security',
-    path: '/admin/security',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminPathwaysRoute =
-  AuthenticatedAdminPathwaysRouteImport.update({
-    id: '/admin/pathways',
-    path: '/admin/pathways',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminEmailRoute = AuthenticatedAdminEmailRouteImport.update({
-  id: '/admin/email',
-  path: '/admin/email',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminCoursesRoute =
-  AuthenticatedAdminCoursesRouteImport.update({
-    id: '/admin/courses',
-    path: '/admin/courses',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminBadgesRoute =
-  AuthenticatedAdminBadgesRouteImport.update({
-    id: '/admin/badges',
-    path: '/admin/badges',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
-  id: '/admin/audit',
-  path: '/admin/audit',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminAssetsRoute =
-  AuthenticatedAdminAssetsRouteImport.update({
-    id: '/admin/assets',
-    path: '/admin/assets',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminApprovalsRoute =
-  AuthenticatedAdminApprovalsRouteImport.update({
-    id: '/admin/approvals',
-    path: '/admin/approvals',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRoleSkillsRoute = AuthenticatedRoleSkillsRouteImport.update({
-  id: '/$role/skills',
-  path: '/$role/skills',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedRoleReportsRoute =
-  AuthenticatedRoleReportsRouteImport.update({
-    id: '/$role/reports',
-    path: '/$role/reports',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRolePathwaysRoute =
-  AuthenticatedRolePathwaysRouteImport.update({
-    id: '/$role/pathways',
-    path: '/$role/pathways',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRoleNotificationsRoute =
-  AuthenticatedRoleNotificationsRouteImport.update({
-    id: '/$role/notifications',
-    path: '/$role/notifications',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRoleKnowledgeRoute =
-  AuthenticatedRoleKnowledgeRouteImport.update({
-    id: '/$role/knowledge',
-    path: '/$role/knowledge',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedRoleDashboardRoute =
-  AuthenticatedRoleDashboardRouteImport.update({
-    id: '/$role/dashboard',
-    path: '/$role/dashboard',
+const AuthenticatedRoleAssignmentsRoute =
+  AuthenticatedRoleAssignmentsRouteImport.update({
+    id: '/$role/assignments',
+    path: '/$role/assignments',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedRoleCoursesRoute =
@@ -197,22 +80,132 @@ const AuthenticatedRoleCoursesRoute =
     path: '/$role/courses',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedRoleAssignmentsRoute =
-  AuthenticatedRoleAssignmentsRouteImport.update({
-    id: '/$role/assignments',
-    path: '/$role/assignments',
+const AuthenticatedRoleDashboardRoute =
+  AuthenticatedRoleDashboardRouteImport.update({
+    id: '/$role/dashboard',
+    path: '/$role/dashboard',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedRoleAssetsRoute = AuthenticatedRoleAssetsRouteImport.update({
-  id: '/$role/assets',
-  path: '/$role/assets',
+const AuthenticatedRoleKnowledgeRoute =
+  AuthenticatedRoleKnowledgeRouteImport.update({
+    id: '/$role/knowledge',
+    path: '/$role/knowledge',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRoleNotificationsRoute =
+  AuthenticatedRoleNotificationsRouteImport.update({
+    id: '/$role/notifications',
+    path: '/$role/notifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRolePathwaysRoute =
+  AuthenticatedRolePathwaysRouteImport.update({
+    id: '/$role/pathways',
+    path: '/$role/pathways',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRoleReportsRoute =
+  AuthenticatedRoleReportsRouteImport.update({
+    id: '/$role/reports',
+    path: '/$role/reports',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedRoleSkillsRoute = AuthenticatedRoleSkillsRouteImport.update({
+  id: '/$role/skills',
+  path: '/$role/skills',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAdminApprovalsRoute =
+  AuthenticatedAdminApprovalsRouteImport.update({
+    id: '/admin/approvals',
+    path: '/admin/approvals',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminAssetsRoute =
+  AuthenticatedAdminAssetsRouteImport.update({
+    id: '/admin/assets',
+    path: '/admin/assets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
+  id: '/admin/audit',
+  path: '/admin/audit',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminBadgesRoute =
+  AuthenticatedAdminBadgesRouteImport.update({
+    id: '/admin/badges',
+    path: '/admin/badges',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminCoursesRoute =
+  AuthenticatedAdminCoursesRouteImport.update({
+    id: '/admin/courses',
+    path: '/admin/courses',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminEmailRoute = AuthenticatedAdminEmailRouteImport.update({
+  id: '/admin/email',
+  path: '/admin/email',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminPathwaysRoute =
+  AuthenticatedAdminPathwaysRouteImport.update({
+    id: '/admin/pathways',
+    path: '/admin/pathways',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminSecurityRoute =
+  AuthenticatedAdminSecurityRouteImport.update({
+    id: '/admin/security',
+    path: '/admin/security',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminSkillsRoute =
+  AuthenticatedAdminSkillsRouteImport.update({
+    id: '/admin/skills',
+    path: '/admin/skills',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminTargetsRoute =
+  AuthenticatedAdminTargetsRouteImport.update({
+    id: '/admin/targets',
+    path: '/admin/targets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCoursesCourseIdRoute =
+  AuthenticatedCoursesCourseIdRouteImport.update({
+    id: '/courses/$courseId',
+    path: '/courses/$courseId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedManagerTeamRoute =
+  AuthenticatedManagerTeamRouteImport.update({
+    id: '/manager/team',
+    path: '/manager/team',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPathwaysPathwayIdRoute =
+  AuthenticatedPathwaysPathwayIdRouteImport.update({
+    id: '/pathways/$pathwayId',
+    path: '/pathways/$pathwayId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSkillsSkillIdRoute =
+  AuthenticatedSkillsSkillIdRouteImport.update({
+    id: '/skills/$skillId',
+    path: '/skills/$skillId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
   '/intern': typeof AuthenticatedInternRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/$role/assets': typeof AuthenticatedRoleAssetsRoute
@@ -243,7 +236,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
   '/intern': typeof AuthenticatedInternRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/$role/assets': typeof AuthenticatedRoleAssetsRoute
@@ -276,7 +268,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
   '/_authenticated/intern': typeof AuthenticatedInternRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/$role/assets': typeof AuthenticatedRoleAssetsRoute
@@ -309,7 +300,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/signup'
     | '/intern'
     | '/profile'
     | '/$role/assets'
@@ -340,7 +330,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
-    | '/signup'
     | '/intern'
     | '/profile'
     | '/$role/assets'
@@ -372,7 +361,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/login'
-    | '/signup'
     | '/_authenticated/intern'
     | '/_authenticated/profile'
     | '/_authenticated/$role/assets'
@@ -405,23 +393,15 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -431,19 +411,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/profile': {
-      id: '/_authenticated/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AuthenticatedProfileRouteImport
-      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/intern': {
       id: '/_authenticated/intern'
@@ -452,158 +425,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInternRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/skills/$skillId': {
-      id: '/_authenticated/skills/$skillId'
-      path: '/skills/$skillId'
-      fullPath: '/skills/$skillId'
-      preLoaderRoute: typeof AuthenticatedSkillsSkillIdRouteImport
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/pathways/$pathwayId': {
-      id: '/_authenticated/pathways/$pathwayId'
-      path: '/pathways/$pathwayId'
-      fullPath: '/pathways/$pathwayId'
-      preLoaderRoute: typeof AuthenticatedPathwaysPathwayIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/manager/team': {
-      id: '/_authenticated/manager/team'
-      path: '/manager/team'
-      fullPath: '/manager/team'
-      preLoaderRoute: typeof AuthenticatedManagerTeamRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/courses/$courseId': {
-      id: '/_authenticated/courses/$courseId'
-      path: '/courses/$courseId'
-      fullPath: '/courses/$courseId'
-      preLoaderRoute: typeof AuthenticatedCoursesCourseIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/users': {
-      id: '/_authenticated/admin/users'
-      path: '/admin/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/targets': {
-      id: '/_authenticated/admin/targets'
-      path: '/admin/targets'
-      fullPath: '/admin/targets'
-      preLoaderRoute: typeof AuthenticatedAdminTargetsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/skills': {
-      id: '/_authenticated/admin/skills'
-      path: '/admin/skills'
-      fullPath: '/admin/skills'
-      preLoaderRoute: typeof AuthenticatedAdminSkillsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/security': {
-      id: '/_authenticated/admin/security'
-      path: '/admin/security'
-      fullPath: '/admin/security'
-      preLoaderRoute: typeof AuthenticatedAdminSecurityRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/pathways': {
-      id: '/_authenticated/admin/pathways'
-      path: '/admin/pathways'
-      fullPath: '/admin/pathways'
-      preLoaderRoute: typeof AuthenticatedAdminPathwaysRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/email': {
-      id: '/_authenticated/admin/email'
-      path: '/admin/email'
-      fullPath: '/admin/email'
-      preLoaderRoute: typeof AuthenticatedAdminEmailRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/courses': {
-      id: '/_authenticated/admin/courses'
-      path: '/admin/courses'
-      fullPath: '/admin/courses'
-      preLoaderRoute: typeof AuthenticatedAdminCoursesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/badges': {
-      id: '/_authenticated/admin/badges'
-      path: '/admin/badges'
-      fullPath: '/admin/badges'
-      preLoaderRoute: typeof AuthenticatedAdminBadgesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/audit': {
-      id: '/_authenticated/admin/audit'
-      path: '/admin/audit'
-      fullPath: '/admin/audit'
-      preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/assets': {
-      id: '/_authenticated/admin/assets'
-      path: '/admin/assets'
-      fullPath: '/admin/assets'
-      preLoaderRoute: typeof AuthenticatedAdminAssetsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/approvals': {
-      id: '/_authenticated/admin/approvals'
-      path: '/admin/approvals'
-      fullPath: '/admin/approvals'
-      preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/skills': {
-      id: '/_authenticated/$role/skills'
-      path: '/$role/skills'
-      fullPath: '/$role/skills'
-      preLoaderRoute: typeof AuthenticatedRoleSkillsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/reports': {
-      id: '/_authenticated/$role/reports'
-      path: '/$role/reports'
-      fullPath: '/$role/reports'
-      preLoaderRoute: typeof AuthenticatedRoleReportsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/pathways': {
-      id: '/_authenticated/$role/pathways'
-      path: '/$role/pathways'
-      fullPath: '/$role/pathways'
-      preLoaderRoute: typeof AuthenticatedRolePathwaysRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/notifications': {
-      id: '/_authenticated/$role/notifications'
-      path: '/$role/notifications'
-      fullPath: '/$role/notifications'
-      preLoaderRoute: typeof AuthenticatedRoleNotificationsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/knowledge': {
-      id: '/_authenticated/$role/knowledge'
-      path: '/$role/knowledge'
-      fullPath: '/$role/knowledge'
-      preLoaderRoute: typeof AuthenticatedRoleKnowledgeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/dashboard': {
-      id: '/_authenticated/$role/dashboard'
-      path: '/$role/dashboard'
-      fullPath: '/$role/dashboard'
-      preLoaderRoute: typeof AuthenticatedRoleDashboardRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/$role/courses': {
-      id: '/_authenticated/$role/courses'
-      path: '/$role/courses'
-      fullPath: '/$role/courses'
-      preLoaderRoute: typeof AuthenticatedRoleCoursesRouteImport
+    '/_authenticated/$role/assets': {
+      id: '/_authenticated/$role/assets'
+      path: '/$role/assets'
+      fullPath: '/$role/assets'
+      preLoaderRoute: typeof AuthenticatedRoleAssetsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/$role/assignments': {
@@ -613,11 +446,158 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRoleAssignmentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/$role/assets': {
-      id: '/_authenticated/$role/assets'
-      path: '/$role/assets'
-      fullPath: '/$role/assets'
-      preLoaderRoute: typeof AuthenticatedRoleAssetsRouteImport
+    '/_authenticated/$role/courses': {
+      id: '/_authenticated/$role/courses'
+      path: '/$role/courses'
+      fullPath: '/$role/courses'
+      preLoaderRoute: typeof AuthenticatedRoleCoursesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/dashboard': {
+      id: '/_authenticated/$role/dashboard'
+      path: '/$role/dashboard'
+      fullPath: '/$role/dashboard'
+      preLoaderRoute: typeof AuthenticatedRoleDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/knowledge': {
+      id: '/_authenticated/$role/knowledge'
+      path: '/$role/knowledge'
+      fullPath: '/$role/knowledge'
+      preLoaderRoute: typeof AuthenticatedRoleKnowledgeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/notifications': {
+      id: '/_authenticated/$role/notifications'
+      path: '/$role/notifications'
+      fullPath: '/$role/notifications'
+      preLoaderRoute: typeof AuthenticatedRoleNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/pathways': {
+      id: '/_authenticated/$role/pathways'
+      path: '/$role/pathways'
+      fullPath: '/$role/pathways'
+      preLoaderRoute: typeof AuthenticatedRolePathwaysRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/reports': {
+      id: '/_authenticated/$role/reports'
+      path: '/$role/reports'
+      fullPath: '/$role/reports'
+      preLoaderRoute: typeof AuthenticatedRoleReportsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/$role/skills': {
+      id: '/_authenticated/$role/skills'
+      path: '/$role/skills'
+      fullPath: '/$role/skills'
+      preLoaderRoute: typeof AuthenticatedRoleSkillsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/approvals': {
+      id: '/_authenticated/admin/approvals'
+      path: '/admin/approvals'
+      fullPath: '/admin/approvals'
+      preLoaderRoute: typeof AuthenticatedAdminApprovalsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/assets': {
+      id: '/_authenticated/admin/assets'
+      path: '/admin/assets'
+      fullPath: '/admin/assets'
+      preLoaderRoute: typeof AuthenticatedAdminAssetsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/audit': {
+      id: '/_authenticated/admin/audit'
+      path: '/admin/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/badges': {
+      id: '/_authenticated/admin/badges'
+      path: '/admin/badges'
+      fullPath: '/admin/badges'
+      preLoaderRoute: typeof AuthenticatedAdminBadgesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/courses': {
+      id: '/_authenticated/admin/courses'
+      path: '/admin/courses'
+      fullPath: '/admin/courses'
+      preLoaderRoute: typeof AuthenticatedAdminCoursesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/email': {
+      id: '/_authenticated/admin/email'
+      path: '/admin/email'
+      fullPath: '/admin/email'
+      preLoaderRoute: typeof AuthenticatedAdminEmailRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/pathways': {
+      id: '/_authenticated/admin/pathways'
+      path: '/admin/pathways'
+      fullPath: '/admin/pathways'
+      preLoaderRoute: typeof AuthenticatedAdminPathwaysRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/security': {
+      id: '/_authenticated/admin/security'
+      path: '/admin/security'
+      fullPath: '/admin/security'
+      preLoaderRoute: typeof AuthenticatedAdminSecurityRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/skills': {
+      id: '/_authenticated/admin/skills'
+      path: '/admin/skills'
+      fullPath: '/admin/skills'
+      preLoaderRoute: typeof AuthenticatedAdminSkillsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/targets': {
+      id: '/_authenticated/admin/targets'
+      path: '/admin/targets'
+      fullPath: '/admin/targets'
+      preLoaderRoute: typeof AuthenticatedAdminTargetsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin/users': {
+      id: '/_authenticated/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/courses/$courseId': {
+      id: '/_authenticated/courses/$courseId'
+      path: '/courses/$courseId'
+      fullPath: '/courses/$courseId'
+      preLoaderRoute: typeof AuthenticatedCoursesCourseIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/manager/team': {
+      id: '/_authenticated/manager/team'
+      path: '/manager/team'
+      fullPath: '/manager/team'
+      preLoaderRoute: typeof AuthenticatedManagerTeamRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pathways/$pathwayId': {
+      id: '/_authenticated/pathways/$pathwayId'
+      path: '/pathways/$pathwayId'
+      fullPath: '/pathways/$pathwayId'
+      preLoaderRoute: typeof AuthenticatedPathwaysPathwayIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/skills/$skillId': {
+      id: '/_authenticated/skills/$skillId'
+      path: '/skills/$skillId'
+      fullPath: '/skills/$skillId'
+      preLoaderRoute: typeof AuthenticatedSkillsSkillIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
@@ -689,7 +669,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
-  SignupRoute: SignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

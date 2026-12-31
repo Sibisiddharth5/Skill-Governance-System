@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
@@ -129,8 +129,7 @@ function LoginPage() {
         )}
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          No account?{" "}
-          <Link to="/signup" className="text-primary hover:underline">Create one</Link>
+          Accounts are created by your administrator.
         </p>
       </div>
     </div>
