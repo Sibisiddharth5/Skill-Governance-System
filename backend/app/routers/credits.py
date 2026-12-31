@@ -177,7 +177,7 @@ async def expire_old_credits(
             txn_type=TxnType.expire,
             year=current_year,
             note=f"Credits expired (awarded in {award.year}, expiry policy: {expiry_years} years)",
-            created_by=current_user.id
+            created_by=current_user.id if current_user else None
         )
         db.add(expire_entry)
         expired_count += 1
@@ -188,7 +188,7 @@ async def expire_old_credits(
         action="CREDITS_EXPIRED", entity_type="credit_ledger",
         after_data={"expired_count": expired_count, "total_credits": total_expired_credits,
                     "cutoff_year": cutoff_year, "expiry_years_policy": expiry_years},
-        actor_id=current_user.id,
+        actor_id=current_user.id if current_user else None,
     ))
     return {
         "message": f"Expired {expired_count} credit awards",
