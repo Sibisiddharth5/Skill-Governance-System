@@ -12,6 +12,8 @@ from app.auth.jwt import hash_password
 from app.models.user import Profile, UserRole, AppRole
 from app.schemas.user import ProfileSchema, ProfileWithRoles, ProfileUpdate, UserCreate
 from app.audit_hook import log_audit_action
+from app.services.email_service import send_email
+from app.services import email_templates
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -371,6 +373,20 @@ async def create_user(
             "collaborating_employee_id": collab_id
         },
         actor_id=current_user.id
+    ))
+
+    subj, body = email_templates.account_created(
+        user_name=new_profile.full_name,
+        email=new_profile.email,
+        role=payload.role.value if payload.role else "",
+    )
+    asyncio.ensure_future(send_email(
+        recipient_email=new_profile.email,
+        subject=subj,
+        body_html=body,
+        event_type="account_created",
+        recipient_id=new_profile.id,
+        entity_id=new_profile.id,
     ))
 
     # Fetch manager name and collaborator name

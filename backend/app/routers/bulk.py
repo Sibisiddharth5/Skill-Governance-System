@@ -10,6 +10,8 @@ from app.auth.deps import require_admin
 from app.models.user import Profile, UserRole, AppRole
 from app.auth.jwt import hash_password
 from app.audit_hook import log_audit_action
+from app.services.email_service import send_email
+from app.services import email_templates
 
 router = APIRouter(prefix="/bulk", tags=["bulk"])
 
@@ -33,6 +35,7 @@ async def import_users(
     count_new = 0
     count_updated = 0
     errors: list[dict] = []
+    created_users: list[dict] = []
 
     for row_num, row in enumerate(reader, start=2):  # row 1 is the header
         email = row.get("email", "").strip()
@@ -84,6 +87,12 @@ async def import_users(
                     )
                     db.add(new_role)
                     count_new += 1
+                    created_users.append({
+                        "id": new_user.id,
+                        "email": email,
+                        "name": row.get("full_name", ""),
+                        "role": role_val,
+                    })
 
         except Exception as e:
             errors.append({"row": row_num, "email": email, "error": str(e)})
@@ -99,6 +108,19 @@ async def import_users(
         after_data={"created": count_new, "updated": count_updated, "errors": len(errors)},
         actor_id=current_user.id,
     ))
+
+    for u in created_users:
+        subj, body = email_templates.account_created(
+            user_name=u["name"], email=u["email"], role=u["role"],
+        )
+        asyncio.ensure_future(send_email(
+            recipient_email=u["email"],
+            subject=subj,
+            body_html=body,
+            event_type="account_created",
+            recipient_id=u["id"],
+            entity_id=u["id"],
+        ))
 
     return {
         "message": f"Imported {count_new} new users, updated {count_updated} existing users.",

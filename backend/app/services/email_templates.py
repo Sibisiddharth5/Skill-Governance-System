@@ -116,3 +116,17 @@ def manager_escalation(manager_name: str, employee_name: str, course_name: str,
 </table>
 <p>Please follow up with <strong>{employee_name}</strong> to ensure timely completion or to arrange an extension.</p>"""
     return subject, _wrap("Escalation Alert", body)
+
+
+def account_created(user_name: str, email: str, role: str = "") -> tuple:
+    subject = "Your SGS account has been created"
+    body = f"""
+<p>Hi <strong>{user_name or 'there'}</strong>,</p>
+<p>An account has been created for you on the <strong>Skill Governance System (SGS)</strong>.</p>
+<table style="border-collapse:collapse;width:100%;margin:16px 0;">
+  <tr><td style="padding:8px;background:#eff6ff;font-weight:bold;width:140px;">Email</td>
+      <td style="padding:8px;background:#eff6ff;">{email}</td></tr>
+  <tr><td style="padding:8px;">Role</td><td style="padding:8px;">{role or 'Employee'}</td></tr>
+</table>
+<p>Please contact your administrator to receive your password, then sign in to the SGS portal.</p>"""
+    return subject, _wrap("Welcome to SGS", body)
